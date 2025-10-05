@@ -7,14 +7,15 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.maps.MapRenderer;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Interpolation;
-import com.badlogic.gdx.math.Rectangle;
+import ru.mipt.bit.platformer.keys.*;
+import ru.mipt.bit.platformer.objects.Tank;
+import ru.mipt.bit.platformer.objects.Tree;
 import ru.mipt.bit.platformer.util.TileMovement;
 
 import static com.badlogic.gdx.Input.Keys.*;
@@ -24,13 +25,12 @@ import static ru.mipt.bit.platformer.util.GdxGameUtils.*;
 
 public class GameDesktopLauncher implements ApplicationListener {
 
-    private static final float MOVEMENT_SPEED = 0.4f;
+    public static final float MOVEMENT_SPEED = 0.4f;
 
     private Batch batch;
 
     private TiledMap level;
     private MapRenderer levelRenderer;
-    private TileMovement tileMovement;
 
     private Tank tank;
 
@@ -44,11 +44,10 @@ public class GameDesktopLauncher implements ApplicationListener {
         level = new TmxMapLoader().load("level.tmx");
         levelRenderer = createSingleLayerMapRenderer(level, batch);
         TiledMapTileLayer groundLayer = getSingleLayer(level);
-        tileMovement = new TileMovement(groundLayer, Interpolation.smooth);
 
-        tank = new Tank(new Texture("images/tank_blue.png"), new GridPoint2(1, 1));
+        tank = new Tank(new Texture("images/tank_blue.png"), new GridPoint2(1, 1), new TileMovement(groundLayer, Interpolation.smooth));
         tree = new Tree(new Texture("images/greenTree.png"), new GridPoint2(1, 3));
-        tree.moveTreeAtTileCenter(groundLayer);
+        tree.moveAtTileCenter(groundLayer);
     }
 
     @Override
@@ -60,45 +59,18 @@ public class GameDesktopLauncher implements ApplicationListener {
         // get time passed since the last render
         float deltaTime = Gdx.graphics.getDeltaTime();
 
+        KeyHandler.handle(
+                new UpKey(Direction.UpKey, tank),
+                new LeftKey(Direction.LeftKey, tank),
+                new DownKey(Direction.DownKey, tank),
+                new RightKey(Direction.RightKey, tank)
+        );
+
         if (isEqual(tank.getMovementProgress(), 1f)) {
-            if (Gdx.input.isKeyPressed(UP) || Gdx.input.isKeyPressed(W)) {
-                if (!tree.getCoordinates().equals(incrementedY(tank.getCoordinates()))) {
-                    tank.getDestinationCoordinates().y++;
-                    tank.setMovementProgress(0f);
-                }
-                tank.setRotation(90f);
-            }
-            if (Gdx.input.isKeyPressed(LEFT) || Gdx.input.isKeyPressed(A)) {
-                if (!tree.getCoordinates().equals(decrementedX(tank.getCoordinates()))) {
-                    tank.getDestinationCoordinates().x--;
-                    tank.setMovementProgress(0f);
-                }
-                tank.setRotation(-180f);
-            }
-            if (Gdx.input.isKeyPressed(DOWN) || Gdx.input.isKeyPressed(S)) {
-                if (!tree.getCoordinates().equals(decrementedY(tank.getCoordinates()))) {
-                    tank.getDestinationCoordinates().y--;
-                    tank.setMovementProgress(0f);
-                }
-                tank.setRotation(-90f);
-            }
-            if (Gdx.input.isKeyPressed(RIGHT) || Gdx.input.isKeyPressed(D)) {
-                if (!tree.getCoordinates().equals(incrementedX(tank.getCoordinates()))) {
-                    tank.getDestinationCoordinates().x++;
-                    tank.setMovementProgress(0f);
-                }
-                tank.setRotation(0f);
-            }
+            // (TODO) update it
         }
 
-        // calculate interpolated player screen coordinates
-        tileMovement.moveRectangleBetweenTileCenters(tank.getRectangle(), tank.getCoordinates(), tank.getDestinationCoordinates(), tank.getMovementProgress());
-
-        tank.setMovementProgress(continueProgress(tank.getMovementProgress(), deltaTime, MOVEMENT_SPEED));
-        if (isEqual(tank.getMovementProgress(), 1f)) {
-            // record that the player has reached his/her destination
-            tank.setCoordinates(tank.getDestinationCoordinates());
-        }
+        tank.move(deltaTime);
 
         // render each tile of the level
         levelRenderer.render();
