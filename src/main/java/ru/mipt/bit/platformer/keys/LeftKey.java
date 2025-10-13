@@ -22,8 +22,6 @@ public class LeftKey implements Key {
 
     @Override
     public void process() {
-        object.updateDestinationCoordinates(direction.getDirection());
-        object.setRotation(direction.getRotation());
-        object.setMovementProgress(0f);
+        object.calculateNextMove(direction);
     }
 }

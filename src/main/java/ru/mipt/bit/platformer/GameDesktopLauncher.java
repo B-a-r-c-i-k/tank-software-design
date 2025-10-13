@@ -45,19 +45,16 @@ public class GameDesktopLauncher implements ApplicationListener {
         levelRenderer = createSingleLayerMapRenderer(level, batch);
         TiledMapTileLayer groundLayer = getSingleLayer(level);
 
-        tank = new Tank(new Texture("images/tank_blue.png"), new GridPoint2(1, 1), new TileMovement(groundLayer, Interpolation.smooth));
+        TileMovement tileMovement = new TileMovement(groundLayer, Interpolation.smooth);
         tree = new Tree(new Texture("images/greenTree.png"), new GridPoint2(1, 3));
+        tank = new Tank(new Texture("images/tank_blue.png"), new GridPoint2(1, 1), tileMovement, tree);
+
         tree.moveAtTileCenter(groundLayer);
     }
 
     @Override
     public void render() {
-        // clear the screen
-        Gdx.gl.glClearColor(0f, 0f, 0.2f, 1f);
-        Gdx.gl.glClear(GL_COLOR_BUFFER_BIT);
-
-        // get time passed since the last render
-        float deltaTime = Gdx.graphics.getDeltaTime();
+        clearScreen();
 
         KeyHandler.handle(
                 new UpKey(Direction.UpKey, tank),
@@ -66,26 +63,22 @@ public class GameDesktopLauncher implements ApplicationListener {
                 new RightKey(Direction.RightKey, tank)
         );
 
-        if (isEqual(tank.getMovementProgress(), 1f)) {
-            // (TODO) update it
-        }
+        tank.move(Gdx.graphics.getDeltaTime());
 
-        tank.move(deltaTime);
+        drawLevel();
+    }
 
-        // render each tile of the level
+    private void drawLevel() {
         levelRenderer.render();
-
-        // start recording all drawing commands
         batch.begin();
-
-        // render player
         drawTextureRegionUnscaled(batch, tank.getGraphics(), tank.getRectangle(), tank.getRotation());
-
-        // render tree obstacle
         drawTextureRegionUnscaled(batch, tree.getGraphics(), tree.getRectangle(), 0f);
-
-        // submit all drawing requests
         batch.end();
+    }
+
+    private static void clearScreen() {
+        Gdx.gl.glClearColor(0f, 0f, 0.2f, 1f);
+        Gdx.gl.glClear(GL_COLOR_BUFFER_BIT);
     }
 
     @Override

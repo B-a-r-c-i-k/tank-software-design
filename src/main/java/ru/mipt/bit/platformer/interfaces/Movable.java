@@ -1,6 +1,7 @@
 package ru.mipt.bit.platformer.interfaces;
 
 import com.badlogic.gdx.math.GridPoint2;
+import ru.mipt.bit.platformer.keys.Direction;
 
 public interface Movable extends Object {
     GridPoint2 getDestinationCoordinates();
@@ -18,6 +19,8 @@ public interface Movable extends Object {
     void setMovementProgress(float v);
 
     void move(float deltaTime);
+
+    void calculateNextMove(Direction direction);
 
     void updateDestinationCoordinates(GridPoint2 deltaCoordinates);
 }

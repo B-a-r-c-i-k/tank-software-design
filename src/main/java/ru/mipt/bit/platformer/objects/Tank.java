@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Rectangle;
 import ru.mipt.bit.platformer.interfaces.Drawable;
 import ru.mipt.bit.platformer.interfaces.Movable;
+import ru.mipt.bit.platformer.keys.Direction;
 import ru.mipt.bit.platformer.util.TileMovement;
 
 import static com.badlogic.gdx.math.MathUtils.isEqual;
@@ -22,8 +23,9 @@ public class Tank implements Drawable, Movable {
     private float movementProgress;
     private float rotation;
     private TileMovement tileMovement;
+    private Tree obstacle;
 
-    public Tank(Texture texture, GridPoint2 coordinates, TileMovement tileMovement) {
+    public Tank(Texture texture, GridPoint2 coordinates, TileMovement tileMovement, Tree obstacle) {
         this.texture = texture;
         graphics = new TextureRegion(texture);
         rectangle = createBoundingRectangle(graphics);
@@ -32,6 +34,7 @@ public class Tank implements Drawable, Movable {
         movementProgress = 1f;
         rotation = 0f;
         this.tileMovement = tileMovement;
+        this.obstacle = obstacle;
     }
 
     @Override
@@ -80,6 +83,13 @@ public class Tank implements Drawable, Movable {
         destinationCoordinates.y += deltaCoordinates.y;
     }
 
+    public GridPoint2 calculateNewDestinationCoordinates(GridPoint2 deltaCoordinates) {
+        GridPoint2 newCoordinates = new GridPoint2(destinationCoordinates);
+        newCoordinates.x += deltaCoordinates.x;
+        newCoordinates.y += deltaCoordinates.y;
+        return newCoordinates;
+    }
+
     @Override
     public TextureRegion getGraphics() {
         return graphics;
@@ -104,5 +114,20 @@ public class Tank implements Drawable, Movable {
             // record that the player has reached his/her destination
             setCoordinates(getDestinationCoordinates());
         }
+    }
+
+    @Override
+    public void calculateNextMove(Direction direction) {
+        if (isEqual(movementProgress, 1f)) {
+            if (!checkObstacle(calculateNewDestinationCoordinates(direction.getDirection()))) {
+                updateDestinationCoordinates(direction.getDirection());
+                setMovementProgress(0f);
+            }
+            setRotation(direction.getRotation());
+        }
+    }
+
+    private boolean checkObstacle(GridPoint2 newCoordinates) {
+        return obstacle.getCoordinates().equals(newCoordinates);
     }
 }
