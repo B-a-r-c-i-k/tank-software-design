@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Rectangle;
+import ru.mipt.bit.platformer.MapHolder;
 import ru.mipt.bit.platformer.interfaces.Drawable;
 import ru.mipt.bit.platformer.interfaces.Movable;
 import ru.mipt.bit.platformer.keys.Direction;
@@ -23,9 +24,8 @@ public class Tank implements Drawable, Movable {
     private float movementProgress;
     private float rotation;
     private TileMovement tileMovement;
-    private Tree obstacle;
 
-    public Tank(Texture texture, GridPoint2 coordinates, TileMovement tileMovement, Tree obstacle) {
+    public Tank(Texture texture, GridPoint2 coordinates, TileMovement tileMovement) {
         this.texture = texture;
         graphics = new TextureRegion(texture);
         rectangle = createBoundingRectangle(graphics);
@@ -34,8 +34,8 @@ public class Tank implements Drawable, Movable {
         movementProgress = 1f;
         rotation = 0f;
         this.tileMovement = tileMovement;
-        this.obstacle = obstacle;
     }
+
 
     @Override
     public float getMovementProgress() {
@@ -128,6 +128,10 @@ public class Tank implements Drawable, Movable {
     }
 
     private boolean checkObstacle(GridPoint2 newCoordinates) {
-        return obstacle.getCoordinates().equals(newCoordinates);
+        for (Tree obstacle : MapHolder.getInstance().getObstacles()) {
+            if (obstacle.getCoordinates().equals(newCoordinates))
+                return true;
+        }
+        return false;
     }
 }
