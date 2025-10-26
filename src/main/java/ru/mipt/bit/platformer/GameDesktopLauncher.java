@@ -18,9 +18,13 @@ import ru.mipt.bit.platformer.objects.Tank;
 import ru.mipt.bit.platformer.objects.Tree;
 import ru.mipt.bit.platformer.util.TileMovement;
 
-import static com.badlogic.gdx.Input.Keys.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.util.Random;
+
 import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
-import static com.badlogic.gdx.math.MathUtils.isEqual;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.*;
 
 public class GameDesktopLauncher implements ApplicationListener {
@@ -31,10 +35,85 @@ public class GameDesktopLauncher implements ApplicationListener {
 
     private TiledMap level;
     private MapRenderer levelRenderer;
+    private TiledMapTileLayer groundLayer;
+    private MapHolder mapHolder = MapHolder.getInstance();
 
-    private Tank tank;
+    public void createMap(String filename) throws IOException {
+        if (filename != null && !filename.isEmpty()) {
+            loadMapFromFile(filename);
+        } else {
+            generateRandomMap(10, 6);
+        }
+    }
 
-    private Tree tree;
+    private void loadMapFromFile(String filename) throws IOException {
+        InputStream inputStream = GameDesktopLauncher.class.getResourceAsStream(filename);
+        BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
+        String line;
+        int rowIndex = 0;
+
+        while ((line = reader.readLine()) != null) {
+            for (int colIndex = 0; colIndex < line.length(); colIndex++) {
+                char cellChar = line.charAt(colIndex);
+                switch (cellChar) {
+                    case 'T':
+                        mapHolder.addObstacle(
+                                new Tree(
+                                    new Texture("images/greenTree.png"),
+                                    new GridPoint2(colIndex, rowIndex)
+                                )
+                        );
+                        break;
+                    case 'X':
+                        mapHolder.setTank(
+                                new Tank(
+                                        new Texture("images/tank_blue.png"),
+                                        new GridPoint2(colIndex, rowIndex),
+                                        new TileMovement(groundLayer, Interpolation.smooth)
+                                )
+                        );
+                        break;
+                }
+            }
+            rowIndex++;
+        }
+        reader.close();
+    }
+
+    private void generateRandomMap(int width, int height) {
+        Random rand = new Random();
+        int numTrees = rand.nextInt((width * height / 4) - (width * height / 8)) + (width * height / 8);
+
+        while (mapHolder.getObstacles().size() < numTrees) {
+            GridPoint2 coordinates = new GridPoint2(rand.nextInt(width), rand.nextInt(height));
+            boolean overlaps = false;
+
+            for (Tree tree : mapHolder.getObstacles()) {
+                if (tree.getCoordinates().equals(coordinates)) {
+                    overlaps = true;
+                    break;
+                }
+            }
+
+            if (!overlaps) {
+                mapHolder.addObstacle(
+                    new Tree(
+                        new Texture("images/greenTree.png"),
+                        coordinates
+                    )
+                );
+            }
+        }
+
+        // (TODO) добавить уникальность
+        mapHolder.setTank(
+            new Tank(
+                new Texture("images/tank_blue.png"),
+                new GridPoint2(rand.nextInt(width), rand.nextInt(height)),
+                new TileMovement(groundLayer, Interpolation.smooth)
+            )
+        );
+    }
 
     @Override
     public void create() {
@@ -43,13 +122,18 @@ public class GameDesktopLauncher implements ApplicationListener {
         // load level tiles
         level = new TmxMapLoader().load("level.tmx");
         levelRenderer = createSingleLayerMapRenderer(level, batch);
-        TiledMapTileLayer groundLayer = getSingleLayer(level);
+        groundLayer = getSingleLayer(level);
 
-        TileMovement tileMovement = new TileMovement(groundLayer, Interpolation.smooth);
-        tree = new Tree(new Texture("images/greenTree.png"), new GridPoint2(1, 3));
-        tank = new Tank(new Texture("images/tank_blue.png"), new GridPoint2(1, 1), tileMovement, tree);
+        try {
+            createMap("/map/map.txt");
+//            createMap(null);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
 
-        tree.moveAtTileCenter(groundLayer);
+        for (Tree tree : MapHolder.instance.getObstacles()) {
+            tree.moveAtTileCenter(groundLayer);
+        }
     }
 
     @Override
@@ -57,13 +141,13 @@ public class GameDesktopLauncher implements ApplicationListener {
         clearScreen();
 
         KeyHandler.handle(
-                new UpKey(Direction.UpKey, tank),
-                new LeftKey(Direction.LeftKey, tank),
-                new DownKey(Direction.DownKey, tank),
-                new RightKey(Direction.RightKey, tank)
+                new UpKey(Direction.UpKey, mapHolder.getTank()),
+                new LeftKey(Direction.LeftKey, mapHolder.getTank()),
+                new DownKey(Direction.DownKey, mapHolder.getTank()),
+                new RightKey(Direction.RightKey, mapHolder.getTank())
         );
 
-        tank.move(Gdx.graphics.getDeltaTime());
+        mapHolder.getTank().move(Gdx.graphics.getDeltaTime());
 
         drawLevel();
     }
@@ -71,8 +155,11 @@ public class GameDesktopLauncher implements ApplicationListener {
     private void drawLevel() {
         levelRenderer.render();
         batch.begin();
-        drawTextureRegionUnscaled(batch, tank.getGraphics(), tank.getRectangle(), tank.getRotation());
-        drawTextureRegionUnscaled(batch, tree.getGraphics(), tree.getRectangle(), 0f);
+        drawTextureRegionUnscaled(batch, mapHolder.getTank().getGraphics(),
+                mapHolder.getTank().getRectangle(), mapHolder.getTank().getRotation());
+        for (Tree tree : mapHolder.getObstacles()) {
+            drawTextureRegionUnscaled(batch, tree.getGraphics(), tree.getRectangle(), 0f);
+        }
         batch.end();
     }
 
@@ -99,8 +186,7 @@ public class GameDesktopLauncher implements ApplicationListener {
     @Override
     public void dispose() {
         // dispose of all the native resources (classes which implement com.badlogic.gdx.utils.Disposable)
-        tree.dispose();
-        tank.dispose();
+        mapHolder.disposeObjects();
         level.dispose();
         batch.dispose();
     }
