@@ -24,6 +24,7 @@ public class Tank implements Drawable, Movable {
     private float movementProgress;
     private float rotation;
     private TileMovement tileMovement;
+    private int health;
 
     public Tank(Texture texture, GridPoint2 coordinates, TileMovement tileMovement) {
         this.texture = texture;
@@ -34,6 +35,7 @@ public class Tank implements Drawable, Movable {
         movementProgress = 1f;
         rotation = 0f;
         this.tileMovement = tileMovement;
+        health = 100;
     }
 
 
