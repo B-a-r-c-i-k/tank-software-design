@@ -1,10 +1,11 @@
 package ru.mipt.bit.platformer.objects;
 
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Rectangle;
-import ru.mipt.bit.platformer.MapHolder;
+import ru.mipt.bit.platformer.controller.CellController;
 import ru.mipt.bit.platformer.interfaces.Drawable;
 import ru.mipt.bit.platformer.interfaces.Movable;
 import ru.mipt.bit.platformer.keys.Direction;
@@ -12,8 +13,7 @@ import ru.mipt.bit.platformer.util.TileMovement;
 
 import static com.badlogic.gdx.math.MathUtils.isEqual;
 import static ru.mipt.bit.platformer.GameDesktopLauncher.MOVEMENT_SPEED;
-import static ru.mipt.bit.platformer.util.GdxGameUtils.continueProgress;
-import static ru.mipt.bit.platformer.util.GdxGameUtils.createBoundingRectangle;
+import static ru.mipt.bit.platformer.util.GdxGameUtils.*;
 
 public class Tank implements Drawable, Movable {
     private Texture texture;
@@ -90,6 +90,10 @@ public class Tank implements Drawable, Movable {
         return newCoordinates;
     }
 
+    public boolean isMoving() {
+        return !isEqual(movementProgress, 1f);
+    }
+
     @Override
     public TextureRegion getGraphics() {
         return graphics;
@@ -106,32 +110,29 @@ public class Tank implements Drawable, Movable {
     }
 
     @Override
-    public void move(float deltaTime) {
+    public void draw(Batch batch) {
         tileMovement.moveRectangleBetweenTileCenters(getRectangle(), getCoordinates(), getDestinationCoordinates(), getMovementProgress());
+        drawTextureRegionUnscaled(batch, getGraphics(), getRectangle(), getRotation());
+    }
 
+    @Override
+    public void move(float deltaTime) {
         setMovementProgress(continueProgress(getMovementProgress(), deltaTime, MOVEMENT_SPEED));
         if (isEqual(getMovementProgress(), 1f)) {
-            // record that the player has reached his/her destination
+            CellController.getInstance().completeMovement(coordinates, destinationCoordinates);
             setCoordinates(getDestinationCoordinates());
         }
     }
 
     @Override
     public void calculateNextMove(Direction direction) {
-        if (isEqual(movementProgress, 1f)) {
-            if (!checkObstacle(calculateNewDestinationCoordinates(direction.getDirection()))) {
+        if (isEqual(getMovementProgress(), 1f)) {
+            if (CellController.getInstance().canMoveTo(calculateNewDestinationCoordinates(direction.getDirection()))) {
                 updateDestinationCoordinates(direction.getDirection());
+                CellController.getInstance().reserveMovement(coordinates, destinationCoordinates);
                 setMovementProgress(0f);
             }
             setRotation(direction.getRotation());
         }
-    }
-
-    private boolean checkObstacle(GridPoint2 newCoordinates) {
-        for (Tree obstacle : MapHolder.getInstance().getObstacles()) {
-            if (obstacle.getCoordinates().equals(newCoordinates))
-                return true;
-        }
-        return false;
     }
 }
