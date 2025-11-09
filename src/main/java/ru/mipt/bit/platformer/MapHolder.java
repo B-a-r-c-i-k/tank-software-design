@@ -2,6 +2,7 @@ package ru.mipt.bit.platformer;
 
 import com.badlogic.gdx.math.GridPoint2;
 import ru.mipt.bit.platformer.controller.CellController;
+import ru.mipt.bit.platformer.controller.HealthBarController;
 import ru.mipt.bit.platformer.interfaces.GameObject;
 import ru.mipt.bit.platformer.objects.Tank;
 import ru.mipt.bit.platformer.objects.Tree;
@@ -14,6 +15,7 @@ public class MapHolder {
     private List<Tree> obstacles = new ArrayList<>();
     private List<Tank> tanks = new ArrayList<>();
     private Tank playerTank;
+    private List<HealthBarController> healthBarControllers = new ArrayList<>();
     public static MapHolder instance = new MapHolder();
 
     private MapHolder() {}
@@ -36,6 +38,7 @@ public class MapHolder {
 
     public void setPlayerTank(Tank playerTank) {
         this.playerTank = playerTank;
+        healthBarControllers.add(new HealthBarController(playerTank));
     }
 
     public Tank getPlayerTank() {
@@ -44,10 +47,15 @@ public class MapHolder {
 
     public void addTank(Tank tank) {
         tanks.add(tank);
+        healthBarControllers.add(new HealthBarController(tank));
     }
 
     public List<Tank> getTanks() {
         return tanks;
+    }
+
+    public List<HealthBarController> getHealthBarControllers() {
+        return healthBarControllers;
     }
 
     public List<GameObject> getAllGameObjects() {
@@ -62,7 +70,8 @@ public class MapHolder {
 
     public void disposeObjects() {
         obstacles.forEach(Tree::dispose);
-        tanks.forEach(Tank::dispose);
+        healthBarControllers.forEach(HealthBarController::dispose);
+//        tanks.forEach(Tank::dispose);
         playerTank.dispose();
     }
 

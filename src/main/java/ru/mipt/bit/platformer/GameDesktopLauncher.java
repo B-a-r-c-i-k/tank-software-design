@@ -2,6 +2,7 @@ package ru.mipt.bit.platformer;
 
 import com.badlogic.gdx.ApplicationListener;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.g2d.Batch;
@@ -10,6 +11,7 @@ import com.badlogic.gdx.maps.MapRenderer;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
+import ru.mipt.bit.platformer.command.ToggleHealthBarsCommand;
 import ru.mipt.bit.platformer.controller.CellController;
 import ru.mipt.bit.platformer.controller.TankAIController;
 import ru.mipt.bit.platformer.interfaces.MapGenerationStrategy;
@@ -35,6 +37,7 @@ public class GameDesktopLauncher implements ApplicationListener {
     private MapRenderer levelRenderer;
     private TiledMapTileLayer groundLayer;
     private MapGenerationStrategy mapStrategy;
+    private ToggleHealthBarsCommand toggleHealthBarsCommand;
     private MapHolder mapHolder = MapHolder.getInstance();
 
     private TankAIController tankAIController;
@@ -56,6 +59,10 @@ public class GameDesktopLauncher implements ApplicationListener {
         }
         CellController.getInstance().registerMapObjects();
         CellController.getInstance().setFieldSize(10, 7);
+
+        toggleHealthBarsCommand = new ToggleHealthBarsCommand(
+                MapHolder.getInstance().getHealthBarControllers()
+        );
 
         tankAIController = new TankAIController();
 
@@ -87,6 +94,10 @@ public class GameDesktopLauncher implements ApplicationListener {
                 new RightKey(Direction.RightKey, mapHolder.getPlayerTank())
         );
 
+        if (Gdx.input.isKeyJustPressed(Input.Keys.L)) {
+            toggleHealthBarsCommand.execute();
+        }
+
         tankAIController.calculateMoveAI();
 
         mapHolder.getPlayerTank().move(Gdx.graphics.getDeltaTime());
@@ -101,7 +112,8 @@ public class GameDesktopLauncher implements ApplicationListener {
         batch.begin();
 
         mapHolder.getPlayerTank().draw(batch);
-        mapHolder.getTanks().forEach(tank -> tank.draw(batch));
+//        mapHolder.getTanks().forEach(tank -> tank.draw(batch));
+        mapHolder.getHealthBarControllers().forEach(healthBar -> healthBar.draw(batch));
         mapHolder.getObstacles().forEach(tree -> tree.draw(batch));
         batch.end();
     }
