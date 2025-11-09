@@ -3,7 +3,7 @@ package ru.mipt.bit.platformer.interfaces;
 import com.badlogic.gdx.math.GridPoint2;
 import ru.mipt.bit.platformer.keys.Direction;
 
-public interface Movable extends Object {
+public interface Movable extends GameObject {
     GridPoint2 getDestinationCoordinates();
 
     void setDestinationCoordinates(GridPoint2 destinationCoordinates);
