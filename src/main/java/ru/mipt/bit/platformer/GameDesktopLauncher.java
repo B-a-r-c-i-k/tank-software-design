@@ -5,19 +5,24 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.maps.MapRenderer;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
+import com.badlogic.gdx.math.GridPoint2;
 import ru.mipt.bit.platformer.command.ToggleHealthBarsCommand;
 import ru.mipt.bit.platformer.controller.CellController;
 import ru.mipt.bit.platformer.controller.TankAIController;
+import ru.mipt.bit.platformer.interfaces.GameObject;
 import ru.mipt.bit.platformer.interfaces.MapGenerationStrategy;
+import ru.mipt.bit.platformer.interfaces.Observer;
 import ru.mipt.bit.platformer.keys.*;
 import ru.mipt.bit.platformer.mapgenerators.FileMapGenerationStrategy;
 import ru.mipt.bit.platformer.mapgenerators.RandomMapGenerationStrategy;
+import ru.mipt.bit.platformer.objects.Bullet;
 import ru.mipt.bit.platformer.objects.Tank;
 import ru.mipt.bit.platformer.objects.Tree;
 
@@ -27,7 +32,7 @@ import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.createSingleLayerMapRenderer;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.getSingleLayer;
 
-public class GameDesktopLauncher implements ApplicationListener {
+public class GameDesktopLauncher implements ApplicationListener, Observer {
 
     public static final float MOVEMENT_SPEED = 0.4f;
 
@@ -58,13 +63,15 @@ public class GameDesktopLauncher implements ApplicationListener {
             throw new RuntimeException(e);
         }
         CellController.getInstance().registerMapObjects();
-        CellController.getInstance().setFieldSize(10, 7);
+        CellController.getInstance().setFieldSize(10, 8);
+
+        mapHolder.addObserver(this);
 
         toggleHealthBarsCommand = new ToggleHealthBarsCommand(
                 MapHolder.getInstance().getHealthBarControllers()
         );
 
-        tankAIController = new TankAIController();
+        tankAIController = new TankAIController(groundLayer);
 
         for (Tree tree : MapHolder.instance.getObstacles()) {
             tree.moveAtTileCenter(groundLayer);
@@ -75,7 +82,7 @@ public class GameDesktopLauncher implements ApplicationListener {
         if (filename != null && !filename.isEmpty()) {
             this.mapStrategy = new FileMapGenerationStrategy(filename);
         } else {
-            this.mapStrategy = new RandomMapGenerationStrategy(10, 7);
+            this.mapStrategy = new RandomMapGenerationStrategy(10, 8);
         }
     }
 
@@ -94,16 +101,39 @@ public class GameDesktopLauncher implements ApplicationListener {
                 new RightKey(Direction.RightKey, mapHolder.getPlayerTank())
         );
 
+        if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+            Bullet bullet = mapHolder.getPlayerTank().shoot(new Texture("images/bullet.png"), groundLayer);
+            if (bullet != null) {
+                mapHolder.addBullet(bullet);
+            }
+        }
+
         if (Gdx.input.isKeyJustPressed(Input.Keys.L)) {
             toggleHealthBarsCommand.execute();
         }
 
         tankAIController.calculateMoveAI();
 
-        mapHolder.getPlayerTank().move(Gdx.graphics.getDeltaTime());
-        for (Tank tank : mapHolder.getTanks()) {
-            tank.move(Gdx.graphics.getDeltaTime());
+        float deltaTime = Gdx.graphics.getDeltaTime();
+        if (mapHolder.getPlayerTank() != null) {
+            mapHolder.getPlayerTank().move(deltaTime);
         }
+        
+        for (Tank tank : mapHolder.getTanks()) {
+            tank.move(deltaTime);
+        }
+
+        for (Bullet bullet : new java.util.ArrayList<>(mapHolder.getBullets())) {
+            bullet.live(deltaTime);
+            
+            checkBulletCollisions(bullet);
+            
+            if (bullet.isDestroyed()) {
+                mapHolder.removeBullet(bullet);
+                bullet.dispose();
+            }
+        }
+
         drawLevel();
     }
 
@@ -111,11 +141,58 @@ public class GameDesktopLauncher implements ApplicationListener {
         levelRenderer.render();
         batch.begin();
 
-        mapHolder.getPlayerTank().draw(batch);
-//        mapHolder.getTanks().forEach(tank -> tank.draw(batch));
+        if (mapHolder.getPlayerTank() != null) {
+            mapHolder.getPlayerTank().draw(batch);
+        }
+        mapHolder.getTanks().forEach(tank -> tank.draw(batch));
         mapHolder.getHealthBarControllers().forEach(healthBar -> healthBar.draw(batch));
         mapHolder.getObstacles().forEach(tree -> tree.draw(batch));
+        mapHolder.getBullets().forEach(bullet -> bullet.draw(batch));
         batch.end();
+    }
+
+    private void checkBulletCollisions(Bullet bullet) {
+        if (bullet.isDestroyed()) {
+            return;
+        }
+
+        GridPoint2 bulletPos = bullet.getCoordinates();
+        GridPoint2 bulletDest = bullet.getDestinationCoordinates();
+        
+        if (mapHolder.getPlayerTank() != null && 
+            !bullet.getShooter().equals(mapHolder.getPlayerTank())) {
+            GridPoint2 playerPos = mapHolder.getPlayerTank().getCoordinates();
+            if (playerPos.equals(bulletPos) || playerPos.equals(bulletDest)) {
+                bullet.destroy();
+                boolean isAlive = mapHolder.getPlayerTank().takeDamage(bullet.getDamage());
+                if (!isAlive) {
+                    mapHolder.removeTank(mapHolder.getPlayerTank());
+                }
+                return;
+            }
+        }
+
+        for (Tank tank : new java.util.ArrayList<>(mapHolder.getTanks())) {
+            if (!bullet.getShooter().equals(tank)) {
+                GridPoint2 tankPos = tank.getCoordinates();
+                if (tankPos.equals(bulletPos) || tankPos.equals(bulletDest)) {
+                    bullet.destroy();
+                    boolean isAlive = tank.takeDamage(bullet.getDamage());
+                    if (!isAlive) {
+                        mapHolder.removeTank(tank);
+                    }
+                    return;
+                }
+            }
+        }
+
+        for (Tree obstacle : mapHolder.getObstacles()) {
+            GridPoint2 obstaclePos = obstacle.getCoordinates();
+            if (obstaclePos.equals(bulletPos) || obstaclePos.equals(bulletDest)) {
+                bullet.destroy();
+                return;
+            }
+        }
     }
 
     private static void clearScreen() {
@@ -151,5 +228,21 @@ public class GameDesktopLauncher implements ApplicationListener {
         // level width: 10 tiles x 128px, height: 8 tiles x 128px
         config.setWindowedMode(1280, 1024);
         new Lwjgl3Application(new GameDesktopLauncher(), config);
+    }
+
+    @Override
+    public void onObjectAdded(GameObject object) {
+        if (object instanceof Bullet) {
+            Bullet bullet = (Bullet) object;
+            if (!bullet.getCoordinates().equals(bullet.getShooter().getCoordinates())) {
+                CellController.getInstance().registerOccupiedCell(bullet.getCoordinates());
+            }
+        } else if (object instanceof ru.mipt.bit.platformer.objects.Tree) {
+            CellController.getInstance().registerOccupiedCell(object.getCoordinates());
+        }
+    }
+
+    @Override
+    public void onObjectRemoved(GameObject object) {
     }
 }
