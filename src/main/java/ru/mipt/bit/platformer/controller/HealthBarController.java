@@ -48,17 +48,29 @@ public class HealthBarController implements Drawable {
         float barHeight = 5f;
         float barX = tankRect.x;
         float barY = tankRect.y + tankRect.height + 2f;
+        float healthRatio = (float) tank.getHealth() / 100f;
+        float healthWidth = barWidth * healthRatio;
 
-        shapeRenderer.setColor(Color.GREEN);
+        if (healthRatio > 0.6f) {
+            shapeRenderer.setColor(Color.GREEN);
+        } else if (healthRatio > 0.3f) {
+            shapeRenderer.setColor(Color.YELLOW);
+        } else {
+            shapeRenderer.setColor(Color.RED);
+        }
         shapeRenderer.rect(barX, barY, barWidth, barHeight);
 
         shapeRenderer.setColor(Color.BLACK);
         shapeRenderer.end();
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-        shapeRenderer.rect(barX, barY, barWidth, barHeight);
+        shapeRenderer.rect(barX, barY, healthWidth, barHeight);
 
         shapeRenderer.end();
         batch.begin();
+    }
+
+    public Tank getTank() {
+        return tank;
     }
 
     @Override

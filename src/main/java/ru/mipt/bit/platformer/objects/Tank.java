@@ -3,8 +3,10 @@ package ru.mipt.bit.platformer.objects;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Interpolation;
 import ru.mipt.bit.platformer.controller.CellController;
 import ru.mipt.bit.platformer.interfaces.Drawable;
 import ru.mipt.bit.platformer.interfaces.Movable;
@@ -23,6 +25,7 @@ public class Tank implements Drawable, Movable {
     private GridPoint2 destinationCoordinates;
     private float movementProgress;
     private float rotation;
+    private Direction currentDirection;
     private TileMovement tileMovement;
     private int health;
 
@@ -34,6 +37,7 @@ public class Tank implements Drawable, Movable {
         this.coordinates = new GridPoint2(destinationCoordinates);
         movementProgress = 1f;
         rotation = 0f;
+        currentDirection = Direction.RightKey;
         this.tileMovement = tileMovement;
         health = 100;
     }
@@ -135,6 +139,34 @@ public class Tank implements Drawable, Movable {
                 setMovementProgress(0f);
             }
             setRotation(direction.getRotation());
+            currentDirection = direction;
         }
+    }
+
+    public Bullet shoot(Texture bulletTexture, TiledMapTileLayer groundLayer) {
+        if (!isEqual(getMovementProgress(), 1f)) {
+            return null;
+        }
+
+        GridPoint2 bulletStart = new GridPoint2(coordinates);
+        GridPoint2 nextCell = new GridPoint2(coordinates);
+        nextCell.x += currentDirection.getDirection().x;
+        nextCell.y += currentDirection.getDirection().y;
+
+        if (!CellController.getInstance().isInsideField(nextCell)) {
+            return null;
+        }
+
+        Bullet bullet = new Bullet(bulletTexture, bulletStart, currentDirection, new TileMovement(groundLayer, Interpolation.smooth), this);
+        return bullet;
+    }
+
+    public int getHealth() {
+        return health;
+    }
+
+    public boolean takeDamage(int damage) {
+        health -= damage;
+        return health > 0;
     }
 }

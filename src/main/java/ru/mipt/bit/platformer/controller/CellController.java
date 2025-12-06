@@ -36,7 +36,13 @@ public class CellController {
     }
 
     public boolean canMoveTo(GridPoint2 targetCell) {
-        return !occupiedCells.contains(targetCell) && !reservedCells.contains(targetCell) && isInsideField(targetCell);
+        return !occupiedCells.contains(targetCell) && !reservedCells.contains(targetCell) && isInsideField(targetCell) && !hasStaticObstacle(targetCell);
+    }
+
+    // Метод для проверки, есть ли статический препятствие (дерево) на данной клетке,
+    //  потому что пуля может удалить резервацию на этой клетке
+    private boolean hasStaticObstacle(GridPoint2 targetCell) {
+        return MapHolder.getInstance().getObstacles().stream().anyMatch(obstacle -> obstacle.getCoordinates().equals(targetCell));
     }
 
     public boolean isFreePosition(GridPoint2 targetCell) {
@@ -58,5 +64,10 @@ public class CellController {
 
         reservedCells.remove(oldPosition);
         reservedCells.remove(newPosition);
+    }
+
+    public void unregisterOccupiedCell(GridPoint2 position) {
+        occupiedCells.remove(position);
+        reservedCells.remove(position);
     }
 }
