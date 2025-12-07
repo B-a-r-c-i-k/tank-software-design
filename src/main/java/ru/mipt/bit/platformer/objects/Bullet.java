@@ -3,7 +3,6 @@ package ru.mipt.bit.platformer.objects;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Rectangle;
 import ru.mipt.bit.platformer.controller.CellController;
@@ -27,12 +26,13 @@ public class Bullet implements Drawable {
     private boolean isDestroyed;
     private Tank shooter;
     private int damage;
+    private CellController cellController;
 
-    public Bullet(Texture texture, GridPoint2 startCoordinates, Direction direction, TileMovement tileMovement, Tank shooter) {
-        this(texture, startCoordinates, direction, tileMovement, shooter, 10);
+    public Bullet(Texture texture, GridPoint2 startCoordinates, Direction direction, TileMovement tileMovement, Tank shooter, CellController cellController) {
+        this(texture, startCoordinates, direction, tileMovement, shooter, 10, cellController);
     }
 
-    public Bullet(Texture texture, GridPoint2 startCoordinates, Direction direction, TileMovement tileMovement, Tank shooter, int damage) {
+    public Bullet(Texture texture, GridPoint2 startCoordinates, Direction direction, TileMovement tileMovement, Tank shooter, int damage, CellController cellController) {
         this.texture = texture;
         this.graphics = new TextureRegion(texture);
         this.rectangle = createBoundingRectangle(graphics);
@@ -40,7 +40,7 @@ public class Bullet implements Drawable {
         this.shooter = shooter;
         this.damage = damage;
         this.tileMovement = tileMovement;
-        
+        this.cellController = cellController;
 
         this.coordinates = new GridPoint2(startCoordinates);
         this.destinationCoordinates = new GridPoint2(startCoordinates.x + direction.getDirection().x, 
@@ -60,12 +60,12 @@ public class Bullet implements Drawable {
             GridPoint2 nextCell = new GridPoint2(destinationCoordinates.x + direction.getDirection().x,
                                                  destinationCoordinates.y + direction.getDirection().y);
             
-            if (CellController.getInstance().canMoveTo(nextCell)) {
+            if (cellController.canMoveTo(nextCell)) {
 
-                CellController.getInstance().completeMovement(coordinates, destinationCoordinates);
+                cellController.completeMovement(coordinates, destinationCoordinates);
                 setCoordinates(getDestinationCoordinates());
 
-                CellController.getInstance().reserveMovement(destinationCoordinates, nextCell);
+                cellController.reserveMovement(destinationCoordinates, nextCell);
                 setDestinationCoordinates(nextCell);
                 setMovementProgress(0f);
             } else {
@@ -78,8 +78,8 @@ public class Bullet implements Drawable {
         if (!isDestroyed) {
             isDestroyed = true;
 
-            CellController.getInstance().unregisterOccupiedCell(coordinates);
-            CellController.getInstance().unregisterOccupiedCell(destinationCoordinates);
+            cellController.unregisterOccupiedCell(coordinates);
+            cellController.unregisterOccupiedCell(destinationCoordinates);
         }
     }
 

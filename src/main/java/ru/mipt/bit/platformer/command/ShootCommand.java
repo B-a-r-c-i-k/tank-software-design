@@ -11,19 +11,23 @@ import ru.mipt.bit.platformer.objects.Tank;
 public class ShootCommand implements Command {
     private Tank tank;
     private TiledMapTileLayer groundLayer;
+    private MapHolder mapHolder;
+    private CellController cellController;
 
-    public ShootCommand(Tank tank, TiledMapTileLayer groundLayer) {
+    public ShootCommand(Tank tank, TiledMapTileLayer groundLayer, MapHolder mapHolder, CellController cellController) {
         this.tank = tank;
         this.groundLayer = groundLayer;
+        this.mapHolder = mapHolder;
+        this.cellController = cellController;
     }
 
     @Override
     public void execute() {
         Bullet bullet = tank.shoot(new Texture("images/bullet.png"), groundLayer);
         if (bullet != null) {
-            MapHolder.getInstance().addBullet(bullet);
+            mapHolder.addBullet(bullet);
             if (!bullet.getCoordinates().equals(tank.getCoordinates())) {
-                CellController.getInstance().registerOccupiedCell(bullet.getCoordinates());
+                cellController.registerOccupiedCell(bullet.getCoordinates());
             }
         }
     }

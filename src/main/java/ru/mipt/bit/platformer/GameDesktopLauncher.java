@@ -5,15 +5,16 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.maps.MapRenderer;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.math.GridPoint2;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import ru.mipt.bit.platformer.command.ShootCommand;
 import ru.mipt.bit.platformer.command.ToggleHealthBarsCommand;
+import ru.mipt.bit.platformer.config.GameConfig;
 import ru.mipt.bit.platformer.controller.CellController;
 import ru.mipt.bit.platformer.controller.TankAIController;
 import ru.mipt.bit.platformer.interfaces.GameObject;
@@ -25,6 +26,7 @@ import ru.mipt.bit.platformer.mapgenerators.RandomMapGenerationStrategy;
 import ru.mipt.bit.platformer.objects.Bullet;
 import ru.mipt.bit.platformer.objects.Tank;
 import ru.mipt.bit.platformer.objects.Tree;
+import ru.mipt.bit.platformer.util.TileMovement;
 
 import java.io.IOException;
 
@@ -43,13 +45,23 @@ public class GameDesktopLauncher implements ApplicationListener, Observer {
     private TiledMapTileLayer groundLayer;
     private MapGenerationStrategy mapStrategy;
     private ToggleHealthBarsCommand toggleHealthBarsCommand;
-    private MapHolder mapHolder = MapHolder.getInstance();
+    
+    private MapHolder mapHolder;
+
+    private CellController cellController;
+
+    private TileMovement tileMovement;
 
     private TankAIController tankAIController;
 
     @Override
     public void create() {
-        batch = new SpriteBatch();
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(GameConfig.class);
+
+        this.batch = context.getBean(Batch.class);
+        this.mapHolder = context.getBean(MapHolder.class);
+        this.cellController = context.getBean(CellController.class);
+        this.tileMovement = context.getBean(TileMovement.class);
 
         level = new TmxMapLoader().load("level.tmx");
         levelRenderer = createSingleLayerMapRenderer(level, batch);
@@ -62,18 +74,18 @@ public class GameDesktopLauncher implements ApplicationListener, Observer {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-        CellController.getInstance().registerMapObjects();
-        CellController.getInstance().setFieldSize(10, 8);
+        cellController.registerMapObjects();
+        cellController.setFieldSize(10, 8);
 
         mapHolder.addObserver(this);
 
         toggleHealthBarsCommand = new ToggleHealthBarsCommand(
-                MapHolder.getInstance().getHealthBarControllers()
+                mapHolder.getHealthBarControllers()
         );
 
-        tankAIController = new TankAIController(groundLayer);
+        tankAIController = new TankAIController(groundLayer, mapHolder, cellController);
 
-        for (Tree tree : MapHolder.instance.getObstacles()) {
+        for (Tree tree : mapHolder.getObstacles()) {
             tree.moveAtTileCenter(groundLayer);
         }
     }
@@ -87,7 +99,7 @@ public class GameDesktopLauncher implements ApplicationListener, Observer {
     }
 
     private void generateMap() throws IOException {
-        mapStrategy.generate(MapHolder.instance, groundLayer);
+        mapStrategy.generate(mapHolder, groundLayer, cellController, tileMovement);
     }
 
     @Override
@@ -102,10 +114,12 @@ public class GameDesktopLauncher implements ApplicationListener, Observer {
         );
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-            Bullet bullet = mapHolder.getPlayerTank().shoot(new Texture("images/bullet.png"), groundLayer);
-            if (bullet != null) {
-                mapHolder.addBullet(bullet);
-            }
+            new ShootCommand(
+                mapHolder.getPlayerTank(), 
+                groundLayer, 
+                mapHolder, 
+                cellController
+            ).execute();
         }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.L)) {
@@ -166,7 +180,7 @@ public class GameDesktopLauncher implements ApplicationListener, Observer {
                 bullet.destroy();
                 boolean isAlive = mapHolder.getPlayerTank().takeDamage(bullet.getDamage());
                 if (!isAlive) {
-                    mapHolder.removeTank(mapHolder.getPlayerTank());
+                    mapHolder.removeTank(mapHolder.getPlayerTank(), cellController);
                 }
                 return;
             }
@@ -179,7 +193,7 @@ public class GameDesktopLauncher implements ApplicationListener, Observer {
                     bullet.destroy();
                     boolean isAlive = tank.takeDamage(bullet.getDamage());
                     if (!isAlive) {
-                        mapHolder.removeTank(tank);
+                        mapHolder.removeTank(tank, cellController);
                     }
                     return;
                 }
@@ -235,10 +249,10 @@ public class GameDesktopLauncher implements ApplicationListener, Observer {
         if (object instanceof Bullet) {
             Bullet bullet = (Bullet) object;
             if (!bullet.getCoordinates().equals(bullet.getShooter().getCoordinates())) {
-                CellController.getInstance().registerOccupiedCell(bullet.getCoordinates());
+                cellController.registerOccupiedCell(bullet.getCoordinates());
             }
         } else if (object instanceof ru.mipt.bit.platformer.objects.Tree) {
-            CellController.getInstance().registerOccupiedCell(object.getCoordinates());
+            cellController.registerOccupiedCell(object.getCoordinates());
         }
     }
 

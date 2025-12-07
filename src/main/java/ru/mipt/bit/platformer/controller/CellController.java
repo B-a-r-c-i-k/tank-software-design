@@ -8,20 +8,18 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class CellController {
-    private static CellController instance = new CellController();
+    private final MapHolder mapHolder;
     private Set<GridPoint2> occupiedCells = new HashSet<>();
     private Set<GridPoint2> reservedCells = new HashSet<>();
     private int width;
     private int height;
 
-    private CellController() {}
-
-    public static CellController getInstance() {
-        return instance;
+    public CellController(MapHolder mapHolder) {
+        this.mapHolder = mapHolder;
     }
 
     public void registerMapObjects() {
-        for (GameObject object : MapHolder.getInstance().getAllGameObjects()) {
+        for (GameObject object : mapHolder.getAllGameObjects()) {
             registerOccupiedCell(object.getCoordinates());
         }
     }
@@ -42,7 +40,7 @@ public class CellController {
     // Метод для проверки, есть ли статический препятствие (дерево) на данной клетке,
     //  потому что пуля может удалить резервацию на этой клетке
     private boolean hasStaticObstacle(GridPoint2 targetCell) {
-        return MapHolder.getInstance().getObstacles().stream().anyMatch(obstacle -> obstacle.getCoordinates().equals(targetCell));
+        return mapHolder.getObstacles().stream().anyMatch(obstacle -> obstacle.getCoordinates().equals(targetCell));
     }
 
     public boolean isFreePosition(GridPoint2 targetCell) {

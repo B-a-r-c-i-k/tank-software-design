@@ -6,7 +6,6 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Rectangle;
-import com.badlogic.gdx.math.Interpolation;
 import ru.mipt.bit.platformer.controller.CellController;
 import ru.mipt.bit.platformer.interfaces.Drawable;
 import ru.mipt.bit.platformer.interfaces.Movable;
@@ -28,8 +27,9 @@ public class Tank implements Drawable, Movable {
     private Direction currentDirection;
     private TileMovement tileMovement;
     private int health;
+    private CellController cellController;
 
-    public Tank(Texture texture, GridPoint2 coordinates, TileMovement tileMovement) {
+    public Tank(Texture texture, GridPoint2 coordinates, TileMovement tileMovement, CellController cellController) {
         this.texture = texture;
         graphics = new TextureRegion(texture);
         rectangle = createBoundingRectangle(graphics);
@@ -39,6 +39,7 @@ public class Tank implements Drawable, Movable {
         rotation = 0f;
         currentDirection = Direction.RightKey;
         this.tileMovement = tileMovement;
+        this.cellController = cellController;
         health = 100;
     }
 
@@ -125,7 +126,7 @@ public class Tank implements Drawable, Movable {
     public void move(float deltaTime) {
         setMovementProgress(continueProgress(getMovementProgress(), deltaTime, MOVEMENT_SPEED));
         if (isEqual(getMovementProgress(), 1f)) {
-            CellController.getInstance().completeMovement(coordinates, destinationCoordinates);
+            cellController.completeMovement(coordinates, destinationCoordinates);
             setCoordinates(getDestinationCoordinates());
         }
     }
@@ -133,9 +134,9 @@ public class Tank implements Drawable, Movable {
     @Override
     public void calculateNextMove(Direction direction) {
         if (isEqual(getMovementProgress(), 1f)) {
-            if (CellController.getInstance().canMoveTo(calculateNewDestinationCoordinates(direction.getDirection()))) {
+            if (cellController.canMoveTo(calculateNewDestinationCoordinates(direction.getDirection()))) {
                 updateDestinationCoordinates(direction.getDirection());
-                CellController.getInstance().reserveMovement(coordinates, destinationCoordinates);
+                cellController.reserveMovement(coordinates, destinationCoordinates);
                 setMovementProgress(0f);
             }
             setRotation(direction.getRotation());
@@ -153,11 +154,11 @@ public class Tank implements Drawable, Movable {
         nextCell.x += currentDirection.getDirection().x;
         nextCell.y += currentDirection.getDirection().y;
 
-        if (!CellController.getInstance().isInsideField(nextCell)) {
+        if (!cellController.isInsideField(nextCell)) {
             return null;
         }
 
-        Bullet bullet = new Bullet(bulletTexture, bulletStart, currentDirection, new TileMovement(groundLayer, Interpolation.smooth), this);
+        Bullet bullet = new Bullet(bulletTexture, bulletStart, currentDirection, tileMovement, this, cellController);
         return bullet;
     }
 

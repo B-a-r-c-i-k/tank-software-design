@@ -21,13 +21,8 @@ public class MapHolder implements Observable {
     private Tank playerTank;
     private List<HealthBarController> healthBarControllers = new ArrayList<>();
     private List<Observer> observers = new ArrayList<>();
-    public static MapHolder instance = new MapHolder();
 
-    private MapHolder() {}
-
-    public static MapHolder getInstance() {
-        return instance;
-    }
+    public MapHolder() {}
 
     public void addObstacle(Tree obstacle) {
         obstacles.add(obstacle);
@@ -66,9 +61,9 @@ public class MapHolder implements Observable {
         return healthBarControllers;
     }
 
-    public void removeTank(Tank tank) {
-        CellController.getInstance().unregisterOccupiedCell(tank.getCoordinates());
-        CellController.getInstance().unregisterOccupiedCell(tank.getDestinationCoordinates());
+    public void removeTank(Tank tank, CellController cellController) {
+        cellController.unregisterOccupiedCell(tank.getCoordinates());
+        cellController.unregisterOccupiedCell(tank.getDestinationCoordinates());
 
         tanks.remove(tank);
         if (tank == playerTank) {
@@ -115,12 +110,12 @@ public class MapHolder implements Observable {
         playerTank.dispose();
     }
 
-    public GridPoint2 findFreePosition(int width, int height) {
+    public GridPoint2 findFreePosition(int width, int height, CellController cellController) {
         Random rand = new Random();
         while (true) {
             GridPoint2 coordinates = new GridPoint2(rand.nextInt(width), rand.nextInt(height));
 
-            if (CellController.getInstance().isFreePosition(coordinates)) {
+            if (cellController.isFreePosition(coordinates)) {
                 return coordinates;
             }
         }

@@ -1,6 +1,5 @@
 package ru.mipt.bit.platformer.controller;
 
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import ru.mipt.bit.platformer.MapHolder;
 import ru.mipt.bit.platformer.command.MoveCommand;
@@ -14,16 +13,20 @@ public class TankAIController {
     private Random rand = new Random();
     private static final double SHOOT_PROBABILITY = 0.35;
     private TiledMapTileLayer groundLayer;
+    private MapHolder mapHolder;
+    private CellController cellController;
 
-    public TankAIController(TiledMapTileLayer groundLayer) {
+    public TankAIController(TiledMapTileLayer groundLayer, MapHolder mapHolder, CellController cellController) {
         this.groundLayer = groundLayer;
+        this.mapHolder = mapHolder;
+        this.cellController = cellController;
     }
 
     public void calculateMoveAI() {
-        for (Tank tank : MapHolder.instance.getTanks()) {
+        for (Tank tank : mapHolder.getTanks()) {
             if (!tank.isMoving()) {
                 if (rand.nextDouble() < SHOOT_PROBABILITY) {
-                    ShootCommand shootCommand = new ShootCommand(tank, groundLayer);
+                    ShootCommand shootCommand = new ShootCommand(tank, groundLayer, mapHolder, cellController);
                     shootCommand.execute();
                 } else {
                     Direction randomDirection = getRandomDirection();
