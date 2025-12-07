@@ -3,8 +3,8 @@ package ru.mipt.bit.platformer.mapgenerators;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
-import com.badlogic.gdx.math.Interpolation;
 import ru.mipt.bit.platformer.MapHolder;
+import ru.mipt.bit.platformer.controller.CellController;
 import ru.mipt.bit.platformer.interfaces.MapGenerationStrategy;
 import ru.mipt.bit.platformer.objects.Tank;
 import ru.mipt.bit.platformer.objects.Tree;
@@ -23,17 +23,16 @@ public class RandomMapGenerationStrategy implements MapGenerationStrategy {
         this.rand = new Random();
     }
 
-    @Override
-    public void generate(MapHolder mapHolder, TiledMapTileLayer groundLayer) {
-        generateObstacles(mapHolder);
-        generateTanks(mapHolder, groundLayer);
+    public void generate(MapHolder mapHolder, TiledMapTileLayer groundLayer, CellController cellController, TileMovement tileMovement) {
+        generateObstacles(mapHolder, cellController);
+        generateTanks(mapHolder, groundLayer, cellController, tileMovement);
     }
 
-    private void generateObstacles(MapHolder mapHolder) {
+    private void generateObstacles(MapHolder mapHolder, CellController cellController) {
         int numTrees = rand.nextInt(12);
 
         for (int i = 0; i < numTrees; i++) {
-            GridPoint2 treePosition = mapHolder.findFreePosition(width, height);
+            GridPoint2 treePosition = mapHolder.findFreePosition(width, height, cellController);
             mapHolder.addObstacle(
                     new Tree(
                             new Texture("images/greenTree.png"),
@@ -43,25 +42,27 @@ public class RandomMapGenerationStrategy implements MapGenerationStrategy {
         }
     }
 
-    private void generateTanks(MapHolder mapHolder, TiledMapTileLayer groundLayer) {
-        GridPoint2 playerTankPosition = mapHolder.findFreePosition(width, height);
+    private void generateTanks(MapHolder mapHolder, TiledMapTileLayer groundLayer, CellController cellController, TileMovement tileMovement) {
+        GridPoint2 playerTankPosition = mapHolder.findFreePosition(width, height, cellController);
         mapHolder.setPlayerTank(
                 new Tank(
                         new Texture("images/tank_blue.png"),
                         playerTankPosition,
-                        new TileMovement(groundLayer, Interpolation.smooth)
+                        tileMovement,
+                        cellController
                 )
         );
 
         int numTanks = rand.nextInt(5);
 
         for (int i = 0; i < numTanks; i++) {
-            GridPoint2 tankPosition = mapHolder.findFreePosition(width,  height);
+            GridPoint2 tankPosition = mapHolder.findFreePosition(width,  height, cellController);
             mapHolder.addTank(
                     new Tank(
                             new Texture("images/tank_blue.png"),
                             tankPosition,
-                            new TileMovement(groundLayer, Interpolation.smooth)
+                            tileMovement,
+                            cellController
                     )
             );
         }

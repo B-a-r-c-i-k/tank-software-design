@@ -4,9 +4,9 @@ package ru.mipt.bit.platformer.mapgenerators;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
-import com.badlogic.gdx.math.Interpolation;
 import ru.mipt.bit.platformer.GameDesktopLauncher;
 import ru.mipt.bit.platformer.MapHolder;
+import ru.mipt.bit.platformer.controller.CellController;
 import ru.mipt.bit.platformer.interfaces.MapGenerationStrategy;
 import ru.mipt.bit.platformer.objects.Tank;
 import ru.mipt.bit.platformer.objects.Tree;
@@ -25,7 +25,7 @@ public class FileMapGenerationStrategy implements MapGenerationStrategy {
     }
 
     @Override
-    public void generate(MapHolder mapHolder, TiledMapTileLayer groundLayer) throws IOException {
+    public void generate(MapHolder mapHolder, TiledMapTileLayer groundLayer, CellController cellController, TileMovement tileMovement) throws IOException {
         InputStream inputStream = GameDesktopLauncher.class.getResourceAsStream(filename);
         BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
         String line;
@@ -48,7 +48,8 @@ public class FileMapGenerationStrategy implements MapGenerationStrategy {
                                 new Tank(
                                         new Texture("images/tank_blue.png"),
                                         new GridPoint2(colIndex, rowIndex),
-                                        new TileMovement(groundLayer, Interpolation.smooth)
+                                        tileMovement,
+                                        cellController
                                 )
                         );
                         break;
@@ -57,7 +58,8 @@ public class FileMapGenerationStrategy implements MapGenerationStrategy {
                                 new Tank(
                                         new Texture("images/tank_blue.png"),
                                         new GridPoint2(colIndex, rowIndex),
-                                        new TileMovement(groundLayer, Interpolation.smooth)
+                                        tileMovement,
+                                        cellController
                                 )
                         );
                 }

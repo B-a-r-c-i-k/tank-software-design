@@ -12,8 +12,6 @@ public interface Movable extends GameObject {
 
     float getRotation();
 
-//    void move();
-
     float getMovementProgress();
 
     void setMovementProgress(float v);
